@@ -4,7 +4,6 @@ import io.github.choinchan.approvalflow.ApprovalException;
 import io.github.choinchan.approvalflow.ApprovalException.Code;
 import io.github.choinchan.approvalflow.ApprovalRequest;
 import io.github.choinchan.approvalflow.ApprovalService;
-import java.util.Map;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -22,6 +21,9 @@ import org.springframework.web.bind.annotation.RestController;
 class OrderApi {
 
     record OrderBody(String item, Integer quantity, Long unitPrice) {
+    }
+
+    record OrderView(String id, String item, int quantity, long unitPrice, String requester, boolean ordered) {
     }
 
     record Created(String orderId, String requestId, String status) {
@@ -50,7 +52,7 @@ class OrderApi {
 
     /** Editing is allowed any time before the order is placed. An edit after approval voids it. */
     @PutMapping("/orders/{id}")
-    Map<String, Object> change(@RequestHeader(name = "X-User-Id", required = false) String user,
+    OrderView change(@RequestHeader(name = "X-User-Id", required = false) String user,
                                @PathVariable String id, @RequestBody OrderBody body) {
         requireUser(user);
         validate(body);
@@ -64,9 +66,12 @@ class OrderApi {
     }
 
     @GetMapping("/orders/{id}")
-    Map<String, Object> order(@PathVariable String id) {
-        return jdbc.queryForList("SELECT id, item, quantity, unit_price, requester, ordered"
-                        + " FROM supply_order WHERE id = ?", id)
+    OrderView order(@PathVariable String id) {
+        return jdbc.query("SELECT id, item, quantity, unit_price, requester, ordered"
+                        + " FROM supply_order WHERE id = ?",
+                        (rs, i) -> new OrderView(rs.getString("id"), rs.getString("item"),
+                                rs.getInt("quantity"), rs.getLong("unit_price"),
+                                rs.getString("requester"), rs.getBoolean("ordered")), id)
                 .stream().findFirst()
                 .orElseThrow(() -> new ApprovalException(Code.NOT_FOUND, "no such order"));
     }
