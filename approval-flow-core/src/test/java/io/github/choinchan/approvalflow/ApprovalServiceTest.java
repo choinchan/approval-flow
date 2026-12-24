@@ -74,6 +74,30 @@ class ApprovalServiceTest {
     }
 
     @Test
+    void onePersonCannotApproveTwoStepsEvenWithBothRoles() {
+        Fixture f = Fixture.twoSteps();
+        ApprovalRequest r = f.submit();
+        Actor both = Actor.of("choi", "TEAM_LEAD", "HR");
+        f.service.approve(r.id(), both, 1);
+
+        assertCode(() -> f.service.approve(r.id(), both, 2), Code.FORBIDDEN);
+
+        assertThat(f.storedStatus(r.id())).isEqualTo("PENDING");
+        assertThat(f.service.approve(r.id(), Fixture.HR, 2).status()).isEqualTo(Status.APPROVED);
+    }
+
+    @Test
+    void sameApproverCanBeTurnedOn() {
+        Fixture f = new Fixture(new TestHandler(
+                ApprovalPolicy.of(TestHandler.TTL, "TEAM_LEAD", "HR").allowingSameApprover()));
+        ApprovalRequest r = f.submit();
+        Actor both = Actor.of("choi", "TEAM_LEAD", "HR");
+        f.service.approve(r.id(), both, 1);
+
+        assertThat(f.service.approve(r.id(), both, 2).status()).isEqualTo(Status.APPROVED);
+    }
+
+    @Test
     void wrongRoleIsRefused() {
         Fixture f = Fixture.twoSteps();
         ApprovalRequest r = f.submit();

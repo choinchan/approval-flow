@@ -105,6 +105,11 @@ public final class ApprovalService {
         if (!actor.hasRole(role)) {
             throw new ApprovalException(Code.FORBIDDEN, "step " + step + " needs role " + role);
         }
+        // Only earlier steps count: they are already committed when this step is current. A decision
+        // on this same step means a double click, which the version check below reports as CONFLICT.
+        if (!policy.allowSameApprover() && store.approvedEarlierStep(r.id(), actor.id(), step)) {
+            throw new ApprovalException(Code.FORBIDDEN, "one person cannot approve two steps of a request");
+        }
         invalidateIfChanged(r, handler, actor.id());
 
         boolean last = step == r.totalSteps();

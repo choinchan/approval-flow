@@ -62,6 +62,13 @@ final class RequestStore {
                 requestId, step, approver, at.toEpochMilli());
     }
 
+    /** True if this person approved a step before {@code step}. */
+    boolean approvedEarlierStep(String requestId, String approver, int step) {
+        return jdbc.queryForObject("SELECT COUNT(*) FROM approval_decision"
+                        + " WHERE request_id = ? AND approver = ? AND step < ?",
+                Integer.class, requestId, approver, step) > 0;
+    }
+
     List<String> overdueIds(Instant now) {
         return jdbc.queryForList("SELECT id FROM approval_request WHERE status = 'PENDING'"
                 + " AND expires_at <= ? ORDER BY expires_at", String.class, now.toEpochMilli());
