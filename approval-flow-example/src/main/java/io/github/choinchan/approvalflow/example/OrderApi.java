@@ -90,6 +90,9 @@ class OrderApi {
         if (user == null || user.isBlank()) {
             throw new ApprovalException(Code.BAD_REQUEST, "X-User-Id header is required");
         }
+        if (user.length() > 60) {      // the column size; submit() would refuse it only after the order is saved
+            throw new ApprovalException(Code.BAD_REQUEST, "X-User-Id may have 60 characters");
+        }
     }
 
     private static void validate(OrderBody body) {
