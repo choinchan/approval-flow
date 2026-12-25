@@ -11,6 +11,8 @@ import java.lang.reflect.Method;
 import java.time.Duration;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.springframework.jdbc.datasource.DataSourceTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 class ApprovalServiceTest {
 
@@ -312,5 +314,25 @@ class ApprovalServiceTest {
         for (ApprovalRequest r : List.of(a, b, c)) {
             f.assertAuditMatchesStatus(r.id());
         }
+    }
+
+    // ------------------------------------------------------------ callers that already have a transaction
+
+    @Test
+    void executeInsideACallersTransactionIsRefusedBecauseARollbackWouldRunItTwice() {
+        Fixture f = Fixture.twoSteps();
+        ApprovalRequest r = f.submitAndApproveAll();
+        TransactionTemplate outer = new TransactionTemplate(new DataSourceTransactionManager(f.dataSource));
+        try {
+            outer.executeWithoutResult(s -> {
+                f.service.execute(r.id(), REQUESTER);
+                s.setRollbackOnly();
+            });
+        } catch (IllegalStateException refused) {
+            assertThat(f.handler.runs.get()).isZero();
+        }
+        f.service.execute(r.id(), REQUESTER);
+        assertThat(f.handler.runs.get()).isEqualTo(1);
+        assertThat(f.storedStatus(r.id())).isEqualTo("EXECUTED");
     }
 }
