@@ -187,7 +187,10 @@ class OrderFlowRestTest {
         mvc.perform(post("/orders").header("X-User-Id", "kim").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"item\":\"\",\"quantity\":0,\"unitPrice\":-1}"))
                 .andExpect(status().isBadRequest());
-        Ids ids = createOrder("kim");
+        mvc.perform(post("/orders").header("X-User-Id", "k".repeat(61))
+                        .contentType(MediaType.APPLICATION_JSON).content(ORDER))
+                .andExpect(status().isBadRequest());                      // longer than the column
+        Ids ids = createOrder("k".repeat(60));
         mvc.perform(post("/requests/" + ids.requestId() + "/approve").param("step", "1"))
                 .andExpect(status().isBadRequest());                      // no X-User-Id
     }
