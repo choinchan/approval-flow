@@ -26,6 +26,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 public final class ApprovalService {
 
     private static final int REASON_MAX = 200;
+    private static final int SUBJECT_MAX = 100;
 
     private final RequestStore store;
     private final AuditLog audit;
@@ -55,6 +56,10 @@ public final class ApprovalService {
         ApprovalHandler handler = handler(kind);
         if (subjectRef == null || subjectRef.isBlank() || requester == null || requester.isBlank()) {
             throw new ApprovalException(Code.BAD_REQUEST, "subject and requester are required");
+        }
+        if (subjectRef.length() > SUBJECT_MAX || requester.length() > Actor.ID_MAX) {
+            throw new ApprovalException(Code.BAD_REQUEST, "subject may have " + SUBJECT_MAX
+                    + " characters, requester " + Actor.ID_MAX);
         }
         String hash = ContentHash.of(handler.currentContent(subjectRef));
         ApprovalPolicy policy = handler.policy();

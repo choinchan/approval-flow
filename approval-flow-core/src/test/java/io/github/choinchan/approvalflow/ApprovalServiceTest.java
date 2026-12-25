@@ -345,4 +345,12 @@ class ApprovalServiceTest {
         assertThat(f.storedStatus(r.id())).isEqualTo("FAILED");
         f.assertAuditMatchesStatus(r.id());
     }
+
+    @Test
+    void namesLongerThanTheirColumnAreABadRequest() {
+        Fixture f = Fixture.twoSteps();
+        assertCode(() -> f.service.submit("leave", "L-1", "k".repeat(61)), Code.BAD_REQUEST);
+        assertCode(() -> f.service.submit("leave", "L".repeat(101), "kim"), Code.BAD_REQUEST);
+        assertCode(() -> Actor.of("k".repeat(61)), Code.BAD_REQUEST);
+    }
 }
