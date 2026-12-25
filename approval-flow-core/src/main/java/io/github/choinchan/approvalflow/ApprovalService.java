@@ -12,6 +12,7 @@ import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
@@ -149,8 +150,14 @@ public final class ApprovalService {
      * Runs the business code for an APPROVED request. Returns the request in EXECUTED or, if the
      * code threw, FAILED. If the content changed since the request was made the code does not
      * run, the request becomes INVALIDATED and {@link Code#CHANGED} is thrown.
+     *
+     * <p>Must not be called inside a transaction: a rollback would also undo the EXECUTING claim
+     * and the business code could run a second time. That is refused with IllegalStateException.
      */
     public ApprovalRequest execute(String id, Actor actor) {
+        if (TransactionSynchronizationManager.isActualTransactionActive()) {
+            throw new IllegalStateException("execute() must be called outside a transaction");
+        }
         ApprovalRequest r = find(id);
         if (r.status() != Status.APPROVED) {
             throw notAllowed(r.status(), Status.EXECUTING);
