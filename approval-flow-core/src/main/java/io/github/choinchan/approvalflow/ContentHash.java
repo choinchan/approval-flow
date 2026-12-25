@@ -12,7 +12,7 @@ final class ContentHash {
 
     static String of(String content) {
         if (content == null) {
-            throw new ApprovalException(ApprovalException.Code.BAD_REQUEST, "content is required");
+            throw ApprovalException.own(ApprovalException.Code.BAD_REQUEST, "content is required");
         }
         try {
             byte[] digest = MessageDigest.getInstance("SHA-256")

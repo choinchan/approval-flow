@@ -49,7 +49,7 @@ public final class Transitions {
     /** Throws {@link ApprovalException.Code#NOT_ALLOWED} when the move is not in the table. */
     public static void require(Status from, Status to) {
         if (!allowed(from, to)) {
-            throw new ApprovalException(ApprovalException.Code.NOT_ALLOWED,
+            throw ApprovalException.own(ApprovalException.Code.NOT_ALLOWED,
                     "cannot move from " + from + " to " + to);
         }
     }

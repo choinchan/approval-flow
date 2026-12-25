@@ -5,6 +5,8 @@ import io.github.choinchan.approvalflow.ApprovalException.Code;
 import io.github.choinchan.approvalflow.ApprovalRequest;
 import io.github.choinchan.approvalflow.ApprovalService;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -29,6 +31,8 @@ class OrderApi {
     record Created(String orderId, String requestId, String status) {
     }
 
+    private static final Logger log = LoggerFactory.getLogger(OrderApi.class);
+
     private final JdbcTemplate jdbc;
     private final ApprovalService approvals;
 
@@ -46,7 +50,13 @@ class OrderApi {
         String id = UUID.randomUUID().toString();
         jdbc.update("INSERT INTO supply_order (id, item, quantity, unit_price, requester) VALUES (?,?,?,?,?)",
                 id, body.item(), body.quantity(), body.unitPrice(), user);
-        ApprovalRequest request = approvals.submit(SupplyOrderHandler.KIND, id, user);
+        ApprovalRequest request;
+        try {
+            request = approvals.submit(SupplyOrderHandler.KIND, id, user);
+        } catch (RuntimeException e) {
+            log.error("order saved without an approval request order={} error={}", id, e.getClass().getName());
+            throw e;
+        }
         return new Created(id, request.id(), request.status().name());
     }
 
