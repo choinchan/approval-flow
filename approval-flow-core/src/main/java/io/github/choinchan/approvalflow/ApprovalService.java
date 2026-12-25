@@ -169,6 +169,14 @@ public final class ApprovalService {
             handler.execute(running);
         } catch (Exception e) {
             return transition(running, Status.FAILED, actor.id(), "failed: " + e.getClass().getSimpleName());
+        } catch (Error e) {
+            // still an error for the caller, but the request must not stay in EXECUTING
+            try {
+                transition(running, Status.FAILED, actor.id(), "failed: " + e.getClass().getSimpleName());
+            } catch (RuntimeException notStored) {
+                e.addSuppressed(notStored);
+            }
+            throw e;
         }
         return transition(running, Status.EXECUTED, actor.id(), "executed");
     }

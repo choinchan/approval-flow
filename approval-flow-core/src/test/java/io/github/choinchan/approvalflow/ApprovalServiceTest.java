@@ -335,4 +335,14 @@ class ApprovalServiceTest {
         assertThat(f.handler.runs.get()).isEqualTo(1);
         assertThat(f.storedStatus(r.id())).isEqualTo("EXECUTED");
     }
+
+    @Test
+    void anErrorInBusinessCodeIsStoredAsFailedAndStillThrown() {
+        Fixture f = Fixture.twoSteps();
+        ApprovalRequest r = f.submitAndApproveAll();
+        f.handler.failWith = new NoClassDefFoundError("missing");
+        assertThatThrownBy(() -> f.service.execute(r.id(), REQUESTER)).isInstanceOf(NoClassDefFoundError.class);
+        assertThat(f.storedStatus(r.id())).isEqualTo("FAILED");
+        f.assertAuditMatchesStatus(r.id());
+    }
 }

@@ -11,7 +11,7 @@ final class TestHandler implements ApprovalHandler {
 
     final AtomicReference<String> content = new AtomicReference<>("2026-02-02..2026-02-04 annual leave");
     final AtomicInteger runs = new AtomicInteger();
-    volatile RuntimeException failWith;
+    volatile Throwable failWith;
     volatile long delayMillis;
     private final ApprovalPolicy policy;
 
@@ -45,7 +45,10 @@ final class TestHandler implements ApprovalHandler {
             Thread.sleep(delayMillis);
         }
         if (failWith != null) {
-            throw failWith;
+            if (failWith instanceof Error error) {
+                throw error;
+            }
+            throw (Exception) failWith;
         }
     }
 }
